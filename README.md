@@ -1,36 +1,169 @@
-### Description
+# PDF Editor
 
-This module includes functions for modifying a single or multiple pdfs. All functions make use of **[PyPDF2](https://pypi.org/project/PyPDF2/)** library. The file `test.pdf` is available for testing.
+A lightweight command-line tool for splitting, merging, reordering, removing,
+extracting, rotating, and inspecting PDF pages using
+**[pypdf](https://pypi.org/project/pypdf/)**. A 10-page `test.pdf` file is
+included for manual and automated testing.
 
-***
+---
 
-### Flags
+## Project Structure
 
-1. **SPLIT**
+```text
+.
+├── pdf_editor/
+│   ├── __init__.py          # Public API exports
+│   ├── __main__.py          # Entry point for `python -m pdf_editor`
+│   ├── cli.py               # Argument parsing and command dispatch
+│   ├── exceptions.py        # PdfEditorError definition
+│   ├── io.py                # PDF loading, metadata copy, atomic writes
+│   ├── operations.py        # Split, merge, reorder, remove, extract, rotate, info
+│   ├── pages.py             # Page specification parsing and validation
+│   ├── web.py               # Flask web application and `pdf-editor-web` entry point
+│   └── templates/
+│       └── index.html       # Single-page web UI with light/dark mode toggle
+├── tests/
+│   ├── conftest.py          # Shared pytest fixtures
+│   ├── helpers.py           # Test PDF builders and assertions
+│   ├── test_cli.py          # CLI, __main__, and script integration tests
+│   ├── test_io.py           # File loading, encryption, and write tests
+│   ├── test_operations.py   # PDF operation tests
+│   ├── test_pages.py        # Page parsing and validation tests
+│   └── test_web.py          # Flask web UI and API endpoint tests
+├── pyproject.toml           # Package metadata, scripts, and pytest config
+└── test.pdf
+```
 
-	This flag takes a base pdf (from now on refered to as *file*) and writes a pdf for **each** page with the format: *file_page##.pdf*
-	```
-	$ ./pdf_editor.py file -s
-	```
+---
 
-2. **MERGE**
-  
-	This flag combines multiple pdfs and yields and output named: *merged_file.pdf*. *Note: Regular expressions can be used for simplicity.*
-	```
-	$ ./pdf_editor.py file -m file2 file3
-	$ ./pdf_editor.py file_page01 -m file_page0[4-8].pdf
-	```
+## Setup
 
-3. **REORDER**
+Requires Python 3.10+.
 
-	This flag switches the order of a subset of pages of a pdf. The user provides a comma-separated list. The example below will reorder a 6+ page pdf as follows: 1,6,3,2,5,4,..
-	```
-	$ ./pdf_editor.py file -o '6,2,4'
-	```
-  
-4. **REMOVE**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -e ".[dev]"
+```
 
-	This flag deletes specific pages from the main pdf given as a comma-separated list.
-	```
-	$./pdf_editor.py file -r '2,4,8'
-	```
+Once installed, run the CLI with `pdf-editor` (or `python -m pdf_editor`),
+or launch the web app with `pdf-editor-web`.
+
+---
+
+## Web App
+
+Launch the local Flask web interface (with drag-and-drop uploads, automatic
+page counts, clickable page chips, editable download filename, chained edits
+with Undo/Redo/Reset and history jump, live PDF preview, and a light/dark mode
+toggle):
+
+```bash
+pdf-editor-web --open
+# Optional flags:
+pdf-editor-web --host 127.0.0.1 --port 8000 --open
+```
+
+Without `--open`, visit `http://127.0.0.1:5000` in your browser.
+
+---
+
+## CLI Operations
+
+Exactly one operation flag must be provided per invocation. By default,
+existing output files are protected from accidental overwrites; pass
+`-f` / `--force` to overwrite.
+
+1. **Split (`-s`, `--split`)**
+
+   Saves each page of the input PDF as a separate file named
+   `<stem>_page##.pdf` (zero-padded dynamically for 100+ page PDFs).
+   Use `-O` / `--output` to write into a specific directory.
+
+   ```bash
+   pdf-editor test.pdf -s
+   pdf-editor test.pdf -s -O pages/
+   ```
+
+2. **Merge (`-m`, `--merge PDF [PDF ...]`)**
+
+   Combines the main PDF with one or more additional PDFs and writes
+   `merged_file.pdf` in the first file's directory (or the path given to `-O`).
+   *Note: Shell glob patterns can be used to match multiple files.*
+
+   ```bash
+   pdf-editor doc1.pdf -m doc2.pdf doc3.pdf
+   pdf-editor test_page01.pdf -m test_page0[4-8].pdf -O combined.pdf
+   ```
+
+3. **Reorder (`-o`, `--reorder PAGES`)**
+
+   Permutes a subset of 1-indexed pages in-place among their existing slots
+   and writes `<stem>_reordered.pdf`. Supports explicit comma lists as well as
+   `last` and `reverse`:
+
+   ```bash
+   pdf-editor test.pdf -o '6,2,4'
+   pdf-editor test.pdf -o 'last,1'
+   pdf-editor test.pdf -o reverse
+   ```
+
+4. **Remove (`-r`, `--remove PAGES`)**
+
+   Deletes specific 1-indexed pages, inclusive ranges, open-ended ranges
+   (`6-`, `6-last`), or keywords (`last`, `odd`, `even`) and writes
+   `<stem>_fixed.pdf`.
+
+   ```bash
+   pdf-editor test.pdf -r '2,4-6,8-'
+   pdf-editor test.pdf -r even
+   ```
+
+5. **Extract (`-e`, `--extract PAGES`)**
+
+   Extracts specific 1-indexed pages, ranges, or keywords (`odd`, `even`,
+   `reverse`, `last`, `5-`) in the given order and writes
+   `<stem>_extracted.pdf`.
+
+   ```bash
+   pdf-editor test.pdf -e '1-3,7-'
+   pdf-editor test.pdf -e odd
+   ```
+
+6. **Rotate (`--rotate {90,180,270}`)**
+
+   Rotates all pages (or only those listed via `--pages`) clockwise and writes
+   `<stem>_rotated.pdf`.
+
+   ```bash
+   pdf-editor test.pdf --rotate 90
+   pdf-editor test.pdf --rotate 180 --pages '1,3-5'
+   ```
+
+7. **Info (`-i`, `--info`)**
+
+   Prints the page count, encryption status, and metadata of a PDF.
+
+   ```bash
+   pdf-editor test.pdf -i
+   ```
+
+---
+
+## Global Options
+
+| Flag | Description |
+| :--- | :--- |
+| `-O`, `--output PATH` | Custom output file path (or output directory for `--split`). |
+| `--pages PAGES` | 1-indexed page list/ranges to target with `--rotate`. |
+| `-f`, `--force` | Overwrite existing output file(s). |
+| `-p`, `--password PASSWORD` | Password for encrypted input PDFs (owner-only PDFs with an empty user password open automatically). |
+| `--compress` | Compress page content streams before writing output. |
+
+---
+
+## Running Tests
+
+```bash
+pytest
+```
