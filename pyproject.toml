@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-editor"
+version = "1.0.0"
+description = "Command-line tool for splitting, merging, and editing PDFs."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flask>=3.0.0",
+    "pypdf>=7.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0",
+]
+
+[project.scripts]
+pdf-editor = "pdf_editor.cli:main"
+pdf-editor-web = "pdf_editor.web:run_server"
+
+[tool.setuptools.packages.find]
+include = ["pdf_editor*"]
+
+[tool.setuptools.package-data]
+pdf_editor = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
