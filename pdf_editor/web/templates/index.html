@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF Editor</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem("pdf-editor-theme");
+      const prefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)"
+      ).matches;
+      const theme = saved || (prefersDark ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='styles.css') }}"
+  >
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">PDF</div>
+        <div>
+          <h1>PDF Editor</h1>
+          <p class="subtitle">Chain edits locally, download when ready</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="theme-toggle"
+        id="themeToggle"
+        aria-label="Toggle color theme"
+      >
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          stroke-linejoin="round"></svg>
+        <span id="themeLabel">Theme</span>
+      </button>
+    </header>
+
+    <section class="workspace-bar hidden" id="workingBar">
+      <div class="workspace-top">
+        <div class="workspace-info">
+          <div class="workspace-title-row">
+            <input
+              type="text"
+              class="workspace-name-input"
+              id="workingName"
+              aria-label="Download filename"
+              title="Click to rename download file"
+            >
+            <div class="history-wrap">
+              <button
+                type="button"
+                class="badge badge-btn"
+                id="workingBadge"
+                aria-expanded="false"
+                title="View edit history"
+              >Original</button>
+              <div
+                class="history-popover hidden"
+                id="historyPopover"
+                role="menu"
+              ></div>
+            </div>
+          </div>
+          <span class="workspace-sub" id="workingSub"></span>
+        </div>
+        <div class="workspace-actions">
+          <button
+            type="button"
+            class="icon-btn"
+            id="undoBtn"
+            title="Undo (Ctrl/Cmd+Z)"
+          >Undo</button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="redoBtn"
+            title="Redo (Ctrl/Cmd+Shift+Z)"
+          >Redo</button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="resetBtn"
+            title="Reset to original file"
+          >Reset</button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="previewBtn"
+          >Preview</button>
+          <button
+            type="button"
+            class="btn-download"
+            id="downloadBtn"
+          >Download PDF</button>
+          <button
+            type="button"
+            class="icon-btn"
+            id="clearBtn"
+            title="Close document"
+          >&times;</button>
+        </div>
+      </div>
+      <iframe
+        id="workingPreview"
+        class="preview-frame hidden"
+        title="Working PDF preview"
+      ></iframe>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="PDF operations">
+      <button class="tab active" data-op="reorder" type="button">
+        Reorder
+      </button>
+      <button class="tab" data-op="remove" type="button">Remove</button>
+      <button class="tab" data-op="extract" type="button">Extract</button>
+      <button class="tab" data-op="rotate" type="button">Rotate</button>
+      <button class="tab" data-op="merge" type="button">Merge</button>
+      <button class="tab" data-op="split" type="button">Split</button>
+      <button class="tab" data-op="info" type="button">Info</button>
+    </nav>
+
+    <form class="card" id="editorForm" novalidate>
+      <p class="op-desc" id="opDesc"></p>
+
+      <div class="dropzone" id="dropzone" tabindex="0" role="button">
+        <input id="fileInput" type="file" accept=".pdf,application/pdf">
+        <div class="dropzone-title" id="dropTitle">
+          Drop a PDF here or click to browse
+        </div>
+        <div class="dropzone-hint" id="dropHint">
+          Edits stay in temporary browser state until you click Download
+        </div>
+      </div>
+
+      <div class="file-list hidden" id="mergeList"></div>
+
+      <div class="field hidden" id="pagesField">
+        <label for="pagesInput" id="pagesLabel">Pages</label>
+        <input
+          id="pagesInput"
+          class="mono-input"
+          type="text"
+          autocomplete="off"
+        >
+        <span class="field-hint" id="pagesHint"></span>
+        <div class="page-picker hidden" id="pagePicker">
+          <div class="page-picker-header">
+            <span class="page-picker-label" id="pickerLabel">
+              Click pages to select
+            </span>
+            <div class="quick-pills" id="quickPills"></div>
+          </div>
+          <div class="page-chips" id="pageChips"></div>
+        </div>
+      </div>
+
+      <div class="field hidden" id="angleField">
+        <label>Clockwise rotation</label>
+        <div class="angle-group">
+          <button type="button" class="angle-btn active" data-angle="90">
+            90&deg;
+          </button>
+          <button type="button" class="angle-btn" data-angle="180">
+            180&deg;
+          </button>
+          <button type="button" class="angle-btn" data-angle="270">
+            270&deg;
+          </button>
+        </div>
+      </div>
+
+      <details class="advanced" id="advancedSection">
+        <summary>Options (password, compression)</summary>
+        <div class="advanced-body">
+          <div class="field">
+            <label for="passwordInput">Password (optional)</label>
+            <input
+              id="passwordInput"
+              type="password"
+              placeholder="For encrypted PDFs"
+              autocomplete="off"
+            >
+          </div>
+          <label class="checkbox-row" id="compressRow">
+            <input id="compressInput" type="checkbox">
+            <span>Compress streams</span>
+          </label>
+        </div>
+      </details>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        Apply Reorder
+      </button>
+
+      <div class="banner error hidden" id="errorBanner" role="alert"></div>
+      <div class="banner success hidden" id="successBanner"></div>
+      <div class="hidden" id="infoPanel"></div>
+    </form>
+  </div>
+
+  <script
+    type="module"
+    src="{{ url_for('static', filename='js/main.js') }}"
+  ></script>
+</body>
+</html>

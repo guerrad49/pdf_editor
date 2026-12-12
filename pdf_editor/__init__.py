@@ -14,14 +14,12 @@ from pdf_editor.operations import (
     split_pdf,
 )
 from pdf_editor.pages import parse_page_spec, validate_pages
-from pdf_editor.web import create_app
 
 __all__ = [
     "PdfEditorError",
     "VALID_ROTATIONS",
     "build_parser",
     "copy_metadata",
-    "create_app",
     "extract_pages",
     "format_pdf_info",
     "load_pdf",
