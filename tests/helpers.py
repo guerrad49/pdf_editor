@@ -7,14 +7,14 @@ from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SAMPLE_PDF = REPO_ROOT / "test.pdf"
+SAMPLE_PDF = REPO_ROOT / "sample.pdf"
 
 
 def page_numbers(pdf_path: Path) -> list[str]:
     """Extract the trailing page number token from each page of a test PDF.
 
     Args:
-        pdf_path: Path to a PDF derived from ``test.pdf``.
+        pdf_path: Path to a PDF derived from ``sample.pdf``.
 
     Returns:
         List of page number strings as extracted from each page.

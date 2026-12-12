@@ -12,7 +12,7 @@ from tests.helpers import SAMPLE_PDF
 
 @pytest.fixture()
 def sample_pdf(tmp_path: Path) -> Path:
-    """Provide an isolated copy of ``test.pdf`` inside a temporary directory.
+    """Provide an isolated copy of ``sample.pdf`` inside a temporary directory.
 
     Args:
         tmp_path: Pytest temporary directory fixture.
@@ -20,6 +20,6 @@ def sample_pdf(tmp_path: Path) -> Path:
     Returns:
         Path to the copied 10-page sample PDF.
     """
-    dest = tmp_path / "test.pdf"
+    dest = tmp_path / "sample.pdf"
     shutil.copy2(SAMPLE_PDF, dest)
     return dest

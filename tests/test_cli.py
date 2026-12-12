@@ -90,7 +90,7 @@ class TestCli:
         """Runs ``python -m pdf_editor`` on a relative subdir path."""
         sub = tmp_path / "docs"
         sub.mkdir()
-        shutil.copy2(SAMPLE_PDF, sub / "test.pdf")
+        shutil.copy2(SAMPLE_PDF, sub / "sample.pdf")
 
         proc = subprocess.run(
             [
@@ -99,7 +99,7 @@ class TestCli:
                 "error",
                 "-m",
                 "pdf_editor",
-                "docs/test.pdf",
+                "docs/sample.pdf",
                 "-r",
                 "2,4-6",
             ],
@@ -109,7 +109,7 @@ class TestCli:
             check=False,
         )
         assert proc.returncode == 0, proc.stderr
-        fixed = sub / "test_fixed.pdf"
+        fixed = sub / "sample_fixed.pdf"
         assert fixed.exists()
         assert page_numbers(fixed) == ["1", "3", "7", "8", "9", "10"]
 

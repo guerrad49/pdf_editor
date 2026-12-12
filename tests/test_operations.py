@@ -33,8 +33,8 @@ class TestSplitPdf:
         """Splits all 10 pages with 2-digit padding and preserves metadata."""
         written = split_pdf(sample_pdf)
         assert len(written) == 10
-        assert written[0].name == "test_page01.pdf"
-        assert written[-1].name == "test_page10.pdf"
+        assert written[0].name == "sample_page01.pdf"
+        assert written[-1].name == "sample_page10.pdf"
         assert page_numbers(written[0]) == ["1"]
         assert page_numbers(written[9]) == ["10"]
 
@@ -50,13 +50,13 @@ class TestSplitPdf:
         """Handles relative subdirectory paths and extensionless filenames."""
         sub = tmp_path / "sub"
         sub.mkdir()
-        shutil.copy2(SAMPLE_PDF, sub / "test.pdf")
+        shutil.copy2(SAMPLE_PDF, sub / "sample.pdf")
         shutil.copy2(SAMPLE_PDF, tmp_path / "noext")
         monkeypatch.chdir(tmp_path)
 
-        sub_out = split_pdf(Path("sub/test.pdf"))
+        sub_out = split_pdf(Path("sub/sample.pdf"))
         assert len(sub_out) == 10
-        assert sub_out[0] == Path("sub/test_page01.pdf")
+        assert sub_out[0] == Path("sub/sample_page01.pdf")
         assert sub_out[0].exists()
 
         noext_out = split_pdf(Path("noext"))
@@ -133,7 +133,7 @@ class TestReorderPdf:
     def test_reorder_subset_and_metadata(self, sample_pdf: Path) -> None:
         """Permutes selected positions in-place and preserves metadata."""
         out = reorder_pdf(sample_pdf, [5, 1, 3])
-        assert out.name == "test_reordered.pdf"
+        assert out.name == "sample_reordered.pdf"
         assert page_numbers(out) == [
             "1",
             "6",
@@ -171,7 +171,7 @@ class TestRemoveExtractRotateInfo:
     def test_remove_pages(self, sample_pdf: Path) -> None:
         """Removes specified pages and preserves the rest."""
         out = remove_pages(sample_pdf, [1, 3, 4, 5, 7])
-        assert out.name == "test_fixed.pdf"
+        assert out.name == "sample_fixed.pdf"
         assert page_numbers(out) == ["1", "3", "7", "9", "10"]
 
     def test_remove_all_pages_rejected(self, sample_pdf: Path) -> None:
@@ -187,7 +187,7 @@ class TestRemoveExtractRotateInfo:
     def test_extract_pages(self, sample_pdf: Path) -> None:
         """Extracts requested pages in specified order."""
         out = extract_pages(sample_pdf, [0, 1, 2, 6])
-        assert out.name == "test_extracted.pdf"
+        assert out.name == "sample_extracted.pdf"
         assert page_numbers(out) == ["1", "2", "3", "7"]
 
     def test_extract_encrypted_with_password(

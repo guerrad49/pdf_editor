@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -10,7 +12,7 @@ import pytest
 from flask.testing import FlaskClient
 from pypdf import PdfReader
 
-from pdf_editor import web as web_module
+from pdf_editor.web import app as web_app_module
 from pdf_editor.web import create_app, run_server
 from tests.helpers import make_encrypted_pdf
 
@@ -19,7 +21,7 @@ def _page_numbers_from_bytes(payload: bytes) -> list[str]:
     """Extract trailing page number tokens from raw PDF bytes.
 
     Args:
-        payload: Raw bytes of a PDF derived from ``test.pdf``.
+        payload: Raw bytes of a PDF derived from ``sample.pdf``.
 
     Returns:
         List of page number strings from each page.
@@ -69,6 +71,42 @@ class TestWebPages:
             "downloadBtn",
         ):
             assert f'id="{control_id}"' in body
+        assert "/static/styles.css" in body
+        assert "/static/js/main.js" in body
+
+    @pytest.mark.parametrize(
+        "asset_path",
+        [
+            "/static/styles.css",
+            "/static/js/main.js",
+            "/static/js/pages.js",
+            "/static/js/state.js",
+            "/static/js/ui.js",
+        ],
+    )
+    def test_static_assets_served(
+        self,
+        client: FlaskClient,
+        asset_path: str,
+    ) -> None:
+        """Serves split CSS and ES module JavaScript static assets."""
+        with client.get(asset_path) as resp:
+            assert resp.status_code == 200
+            assert len(resp.data) > 0
+
+    def test_core_package_does_not_import_flask(self) -> None:
+        """Importing ``pdf_editor`` does not eagerly import Flask."""
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys, pdf_editor; assert 'flask' not in sys.modules",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
 
 
 class TestWebApi:
@@ -76,11 +114,11 @@ class TestWebApi:
 
     def test_api_info(self, client: FlaskClient, sample_pdf: Path) -> None:
         """Returns page count, encryption status, and metadata as JSON."""
-        data = {"file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf")}
+        data = {"file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf")}
         resp = client.post("/api/info", data=data)
         assert resp.status_code == 200
         body = resp.get_json()
-        assert body["filename"] == "test.pdf"
+        assert body["filename"] == "sample.pdf"
         assert body["pages"] == 10
         assert body["encrypted"] is False
         assert body["metadata"]["Creator"] == "TeX"
@@ -91,7 +129,7 @@ class TestWebApi:
         sample_pdf: Path,
     ) -> None:
         """Splits all pages and bundles them into a downloadable ZIP."""
-        data = {"file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf")}
+        data = {"file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf")}
         resp = client.post("/api/split", data=data)
         assert resp.status_code == 200
         assert resp.mimetype == "application/zip"
@@ -99,8 +137,8 @@ class TestWebApi:
         with zipfile.ZipFile(io.BytesIO(resp.data)) as zf:
             names = sorted(zf.namelist())
             assert len(names) == 10
-            assert names[0] == "test_page01.pdf"
-            assert names[-1] == "test_page10.pdf"
+            assert names[0] == "sample_page01.pdf"
+            assert names[-1] == "sample_page10.pdf"
             assert _page_numbers_from_bytes(zf.read(names[0])) == ["1"]
 
     def test_api_merge(self, client: FlaskClient, sample_pdf: Path) -> None:
@@ -126,7 +164,7 @@ class TestWebApi:
         resp = client.post(
             "/api/reorder",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "6, 2, 4",
             },
         )
@@ -149,7 +187,7 @@ class TestWebApi:
         resp = client.post(
             "/api/remove",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "2, 4-6, 8",
             },
         )
@@ -167,7 +205,7 @@ class TestWebApi:
         resp = client.post(
             "/api/extract",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "1-3, 9",
             },
         )
@@ -179,7 +217,7 @@ class TestWebApi:
         resp = client.post(
             "/api/rotate",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "angle": "90",
                 "pages": "1, 3",
             },
@@ -232,7 +270,7 @@ class TestWebApi:
         resp_dup = client.post(
             "/api/reorder",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "2,2",
             },
         )
@@ -242,7 +280,7 @@ class TestWebApi:
         resp_angle = client.post(
             "/api/rotate",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "angle": "45",
             },
         )
@@ -265,7 +303,7 @@ class TestWebApi:
         step1 = client.post(
             "/api/remove",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "6-10",
             },
         )
@@ -306,7 +344,7 @@ class TestWebApi:
         resp_odd = client.post(
             "/api/extract",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "odd",
             },
         )
@@ -322,7 +360,7 @@ class TestWebApi:
         resp_rev = client.post(
             "/api/reorder",
             data={
-                "file": (io.BytesIO(sample_pdf.read_bytes()), "test.pdf"),
+                "file": (io.BytesIO(sample_pdf.read_bytes()), "sample.pdf"),
                 "pages": "reverse",
             },
         )
@@ -362,11 +400,11 @@ class TestWebApi:
                 run_calls.append((host, port, debug))
 
         monkeypatch.setattr(
-            web_module,
+            web_app_module,
             "_schedule_browser_open",
             fake_schedule,
         )
-        monkeypatch.setattr(web_module, "create_app", lambda: DummyApp())
+        monkeypatch.setattr(web_app_module, "create_app", lambda: DummyApp())
 
         assert run_server(["--port", "8123", "--open"]) == 0
         assert scheduled == [("127.0.0.1", 8123, False)]
