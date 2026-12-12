@@ -2,7 +2,7 @@
 
 A lightweight command-line tool for splitting, merging, reordering, removing,
 extracting, rotating, and inspecting PDF pages using
-**[pypdf](https://pypi.org/project/pypdf/)**. A 10-page `test.pdf` file is
+**[pypdf](https://pypi.org/project/pypdf/)**. A 10-page `sample.pdf` file is
 included for manual and automated testing.
 
 ---
@@ -19,9 +19,14 @@ included for manual and automated testing.
 │   ├── io.py                # PDF loading, metadata copy, atomic writes
 │   ├── operations.py        # Split, merge, reorder, remove, extract, rotate, info
 │   ├── pages.py             # Page specification parsing and validation
-│   ├── web.py               # Flask web application and `pdf-editor-web` entry point
-│   └── templates/
-│       └── index.html       # Single-page web UI with light/dark mode toggle
+│   └── web/
+│       ├── __init__.py      # Exports create_app and run_server
+│       ├── app.py           # Flask app factory, API routes, and `pdf-editor-web`
+│       ├── templates/
+│       │   └── index.html   # Page markup and flash-free theme initializer
+│       └── static/
+│           ├── styles.css   # Light/dark theme tokens and layout styles
+│           └── js/          # Native ES modules (main, pages, state, ui)
 ├── tests/
 │   ├── conftest.py          # Shared pytest fixtures
 │   ├── helpers.py           # Test PDF builders and assertions
@@ -31,7 +36,7 @@ included for manual and automated testing.
 │   ├── test_pages.py        # Page parsing and validation tests
 │   └── test_web.py          # Flask web UI and API endpoint tests
 ├── pyproject.toml           # Package metadata, scripts, and pytest config
-└── test.pdf
+└── sample.pdf
 ```
 
 ---
@@ -41,8 +46,8 @@ included for manual and automated testing.
 Requires Python 3.10+.
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
@@ -81,8 +86,8 @@ existing output files are protected from accidental overwrites; pass
    Use `-O` / `--output` to write into a specific directory.
 
    ```bash
-   pdf-editor test.pdf -s
-   pdf-editor test.pdf -s -O pages/
+   pdf-editor sample.pdf -s
+   pdf-editor sample.pdf -s -O pages/
    ```
 
 2. **Merge (`-m`, `--merge PDF [PDF ...]`)**
@@ -103,9 +108,9 @@ existing output files are protected from accidental overwrites; pass
    `last` and `reverse`:
 
    ```bash
-   pdf-editor test.pdf -o '6,2,4'
-   pdf-editor test.pdf -o 'last,1'
-   pdf-editor test.pdf -o reverse
+   pdf-editor sample.pdf -o '6,2,4'
+   pdf-editor sample.pdf -o 'last,1'
+   pdf-editor sample.pdf -o reverse
    ```
 
 4. **Remove (`-r`, `--remove PAGES`)**
@@ -115,8 +120,8 @@ existing output files are protected from accidental overwrites; pass
    `<stem>_fixed.pdf`.
 
    ```bash
-   pdf-editor test.pdf -r '2,4-6,8-'
-   pdf-editor test.pdf -r even
+   pdf-editor sample.pdf -r '2,4-6,8-'
+   pdf-editor sample.pdf -r even
    ```
 
 5. **Extract (`-e`, `--extract PAGES`)**
@@ -126,8 +131,8 @@ existing output files are protected from accidental overwrites; pass
    `<stem>_extracted.pdf`.
 
    ```bash
-   pdf-editor test.pdf -e '1-3,7-'
-   pdf-editor test.pdf -e odd
+   pdf-editor sample.pdf -e '1-3,7-'
+   pdf-editor sample.pdf -e odd
    ```
 
 6. **Rotate (`--rotate {90,180,270}`)**
@@ -136,8 +141,8 @@ existing output files are protected from accidental overwrites; pass
    `<stem>_rotated.pdf`.
 
    ```bash
-   pdf-editor test.pdf --rotate 90
-   pdf-editor test.pdf --rotate 180 --pages '1,3-5'
+   pdf-editor sample.pdf --rotate 90
+   pdf-editor sample.pdf --rotate 180 --pages '1,3-5'
    ```
 
 7. **Info (`-i`, `--info`)**
@@ -145,7 +150,7 @@ existing output files are protected from accidental overwrites; pass
    Prints the page count, encryption status, and metadata of a PDF.
 
    ```bash
-   pdf-editor test.pdf -i
+   pdf-editor sample.pdf -i
    ```
 
 ---
