@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf-editor"
-version = "1.0.0"
+version = "1.1.0"
 description = "Command-line tool for splitting, merging, and editing PDFs."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,7 +26,7 @@ pdf-editor-web = "pdf_editor.web:run_server"
 include = ["pdf_editor*"]
 
 [tool.setuptools.package-data]
-pdf_editor = ["templates/*.html"]
+"pdf_editor.web" = ["templates/*.html", "static/*.css", "static/js/*.js"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
